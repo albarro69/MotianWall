@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiet Grid</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background:
+          linear-gradient(180deg, rgba(15, 23, 42, 0.1), rgba(15, 23, 42, 0.86)),
+          repeating-linear-gradient(90deg, rgba(226, 232, 240, 0.08) 0 1px, transparent 1px 72px),
+          repeating-linear-gradient(0deg, rgba(226, 232, 240, 0.08) 0 1px, transparent 1px 72px),
+          #0a101d;
+      }
+
+      .scan {
+        position: fixed;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, rgba(76, 201, 240, 0.22), transparent);
+        animation: scan 9s linear infinite;
+      }
+
+      .plate {
+        position: fixed;
+        width: 32vmax;
+        height: 32vmax;
+        border: 1px solid rgba(61, 220, 151, 0.18);
+        transform: rotate(18deg);
+        animation: float 14s ease-in-out infinite alternate;
+      }
+
+      .plate.one {
+        top: 10%;
+        left: 12%;
+      }
+
+      .plate.two {
+        right: 10%;
+        bottom: 8%;
+        animation-delay: -4s;
+      }
+
+      @keyframes scan {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(100%);
+        }
+      }
+
+      @keyframes float {
+        from {
+          transform: translateY(-2%) rotate(18deg);
+        }
+        to {
+          transform: translateY(4%) rotate(28deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scan"></div>
+    <div class="plate one"></div>
+    <div class="plate two"></div>
+  </body>
+</html>

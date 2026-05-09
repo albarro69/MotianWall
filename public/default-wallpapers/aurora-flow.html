@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aurora Flow</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #07111f;
+      }
+
+      body::before,
+      body::after {
+        position: fixed;
+        inset: -20%;
+        content: "";
+        filter: blur(46px);
+        transform-origin: center;
+      }
+
+      body::before {
+        background:
+          radial-gradient(circle at 18% 30%, rgba(61, 220, 151, 0.9), transparent 26%),
+          radial-gradient(circle at 62% 20%, rgba(76, 201, 240, 0.86), transparent 24%),
+          radial-gradient(circle at 82% 76%, rgba(245, 158, 11, 0.65), transparent 22%);
+        animation: drift 18s ease-in-out infinite alternate;
+      }
+
+      body::after {
+        background:
+          linear-gradient(105deg, transparent 16%, rgba(255, 255, 255, 0.14) 32%, transparent 46%),
+          linear-gradient(145deg, transparent 30%, rgba(124, 58, 237, 0.34) 52%, transparent 70%);
+        animation: veil 12s ease-in-out infinite alternate;
+      }
+
+      @keyframes drift {
+        from {
+          transform: rotate(0deg) scale(1);
+        }
+        to {
+          transform: rotate(18deg) scale(1.12);
+        }
+      }
+
+      @keyframes veil {
+        from {
+          transform: translateX(-4%) translateY(2%);
+        }
+        to {
+          transform: translateX(4%) translateY(-3%);
+        }
+      }
+    </style>
+  </head>
+  <body></body>
+</html>

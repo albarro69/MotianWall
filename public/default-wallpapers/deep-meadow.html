@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deep Meadow</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #071b2d 0%, #0b2c24 54%, #07120e 100%);
+      }
+
+      .mist,
+      .field,
+      .light {
+        position: fixed;
+        inset: 0;
+      }
+
+      .light {
+        background:
+          radial-gradient(circle at 46% 16%, rgba(255, 221, 132, 0.26), transparent 22%),
+          radial-gradient(circle at 72% 28%, rgba(76, 201, 240, 0.18), transparent 28%);
+        animation: breathe 10s ease-in-out infinite alternate;
+      }
+
+      .mist {
+        background:
+          linear-gradient(160deg, transparent 25%, rgba(255, 255, 255, 0.09) 50%, transparent 72%),
+          linear-gradient(25deg, transparent 18%, rgba(61, 220, 151, 0.12) 48%, transparent 78%);
+        filter: blur(18px);
+        animation: mist 16s ease-in-out infinite alternate;
+      }
+
+      .field {
+        top: auto;
+        height: 34%;
+        background:
+          radial-gradient(ellipse at 40% 0%, rgba(61, 220, 151, 0.38), transparent 48%),
+          repeating-linear-gradient(105deg, rgba(236, 253, 245, 0.12) 0 2px, transparent 2px 19px),
+          linear-gradient(180deg, rgba(14, 116, 74, 0.1), rgba(5, 46, 22, 0.92));
+        transform-origin: bottom;
+        animation: sway 7s ease-in-out infinite alternate;
+      }
+
+      @keyframes breathe {
+        from {
+          opacity: 0.74;
+          transform: scale(1);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1.06);
+        }
+      }
+
+      @keyframes mist {
+        from {
+          transform: translateX(-4%);
+        }
+        to {
+          transform: translateX(5%);
+        }
+      }
+
+      @keyframes sway {
+        from {
+          transform: skewX(-1deg);
+        }
+        to {
+          transform: skewX(2deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="light"></div>
+    <div class="mist"></div>
+    <div class="field"></div>
+  </body>
+</html>
