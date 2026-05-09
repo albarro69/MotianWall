@@ -1,138 +1,161 @@
 # MotionWall
 
-MotionWall is an open source animated wallpaper manager for Windows. It is inspired by the broad idea of animated desktop wallpapers and taskbar visual customization, but it does not copy code, names, branding, or protected assets from any existing product.
+MotionWall is an open source Windows desktop app for managing local animated wallpapers. It lets users import their own GIFs, short videos, images, and web animations, preview them, and run them as a live desktop background through a native Windows desktop host.
 
-The first version focuses on Windows 10/11 and is structured so Linux and macOS integrations can be added later without rewriting the UI or library services.
+The project is inspired by the general idea of animated wallpaper managers and native taskbar visual customization, but it does not copy protected code, names, branding, or assets from any existing product.
 
-## Current Scope
+## Status
 
-- Electron + React + TypeScript + Vite.
-- Tailwind CSS based interface with dark and light themes.
-- Local SQLite library using `better-sqlite3`.
-- Local import for `.gif`, `.mp4`, `.webm`, `.png`, `.jpg`, `.jpeg`, `.html`, and `.htm`.
-- Library grid, categories, search, favorites, and sorting.
-- Local file copy into the app wallpaper directory.
-- Basic thumbnail handling:
-  - GIF/images use the imported file as thumbnail.
-  - Video/web files receive a generated placeholder thumbnail.
-- Animated wallpaper playback window.
-- Windows desktop attachment through an isolated Win32 bridge implemented with bundled PowerShell/C# P-Invoke scripts.
-- Pause, resume, stop, monitor selection, volume, quality settings, and power/fullscreen pause hooks.
-- Taskbar style bridge for normal, transparent, translucent, and acrylic-like modes where Windows allows it.
+MotionWall is an early 1.0-oriented build. The main focus is stability:
 
-## Technical Viability
+- reliable wallpaper hosting on Windows 10/11,
+- local user-imported wallpapers,
+- a safe Electron/React UI,
+- local SQLite metadata,
+- native Win32 taskbar styling,
+- and clear diagnostics when Windows rejects a native operation.
 
-Most of the application is straightforward in Electron:
+## Features
 
-- Library UI, import flow, metadata, settings, previews, and local persistence are fully viable.
-- GIF/video/image/web playback is viable with Chromium media elements.
-- SQLite is viable in the Electron main process through a native Node module.
+- Wallpaper library with grid view, search, categories, favorites, and sorting.
+- Import support for `.gif`, `.mp4`, `.webm`, `.png`, `.jpg`, `.jpeg`, `.html`, and `.htm`.
+- Imported files are copied into the local MotionWall app data folder.
+- Local SQLite database powered by `better-sqlite3`.
+- Wallpaper preview and “set as wallpaper” flow.
+- Separate Electron wallpaper host process so the wallpaper can continue while the main UI is minimized to the Windows tray.
+- Tray menu for showing MotionWall, reattaching the wallpaper, stopping the wallpaper, and exiting.
+- Windows taskbar styling through native Win32 APIs:
+  - `normal`
+  - `transparent`
+  - `blur`
+  - `acrylic`
+- Battery and fullscreen pause hooks.
+- Dark UI by default with a light theme option.
+- Copyright-safe bundled abstract wallpapers.
 
-The platform-specific work is the sensitive part:
+## Important Windows Note
 
-- Placing a window behind desktop icons on Windows requires Win32 calls such as `FindWindow`, `SendMessageTimeout`, `SetParent`, and `SetWindowPos`.
-- Taskbar effects require Windows composition APIs such as `SetWindowCompositionAttribute`. Some modes rely on undocumented behavior and can vary across Windows builds.
-- Fullscreen app detection also needs native Win32 inspection of the foreground window.
+Windows does not natively support animated wallpapers through the normal Settings wallpaper API. Static wallpapers can be registered through Windows settings, but animated wallpapers require a live window hosted behind desktop icons.
 
-MotionWall keeps those calls in `scripts/windows` and wraps them from `src/main/windows`. If a bridge fails, the UI reports the native result instead of pretending the feature succeeded.
+MotionWall uses a Win32 WorkerW/Progman host strategy for animated wallpapers. This is the same general class of technique used by many animated wallpaper tools, but Windows Explorer can reset or reject this behavior on some systems. MotionWall includes reattach logic and logs native errors so failures are visible instead of silent.
 
-## Architecture
+## Tech Stack
+
+- Electron
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- SQLite via `better-sqlite3`
+- PowerShell/C# P-Invoke helpers for Win32 integration
+
+## Project Structure
 
 ```text
 src/
   main/
-    db/                 SQLite schema, migrations, seeded bundled wallpapers
-    files/              import validation, copy, thumbnails
-    performance/        battery and fullscreen pause orchestration
-    settings/           app settings and Windows startup
-    wallpaper/          wallpaper playback BrowserWindow
-    windows/            Win32 bridge wrappers
-    index.ts            Electron bootstrap
-    ipc.ts              IPC contract
+    db/                 SQLite schema and wallpaper metadata
+    files/              import, validation, deletion, thumbnails
+    performance/        battery/fullscreen pause behavior
+    settings/           persisted app settings
+    wallpaper/          wallpaper host controller and host runner
+    windows/            native Windows bridge wrappers
+    ipc.ts              Electron IPC handlers
     preload.ts          safe renderer API
   renderer/
-    components/         React UI components
-    hooks/              renderer state orchestration
-    pages/              reserved for future route split
-    App.tsx             first app shell
-    styles.css          Tailwind layers and app styling
+    components/         React components
+    hooks/              renderer state hooks
+    lib/                UI helpers
+    App.tsx             app shell
+    styles.css          app styling
   shared/
-    types.ts            shared TypeScript contracts
+    types.ts            shared contracts
 scripts/
-  windows/              Win32 PowerShell/C# bridge scripts
+  windows/              Win32 PowerShell/C# scripts
 public/
-  default-wallpapers/   generated, copyright-safe bundled wallpapers
+  default-wallpapers/   generated placeholder wallpapers
 docs/
-  ARCHITECTURE.md       implementation notes and roadmap
+  ARCHITECTURE.md       architecture notes and roadmap
 ```
 
-## Install
-
-Requirements:
+## Requirements
 
 - Windows 10 or Windows 11.
 - Node.js 20 or newer.
 - npm 10 or newer.
-- Visual Studio Build Tools may be required because `better-sqlite3` is a native dependency.
+- Visual Studio Build Tools may be required for native SQLite dependencies.
 
-```bash
+## Install
+
+```powershell
 npm install
 ```
 
-`postinstall` runs `electron-builder install-app-deps` so native modules such as SQLite are rebuilt for Electron.
+The `postinstall` script runs:
+
+```powershell
+electron-builder install-app-deps
+```
+
+This rebuilds native dependencies for Electron.
 
 ## Run In Development
 
-```bash
+```powershell
 npm run dev
 ```
 
-The command starts Vite, compiles the Electron main process, and opens the desktop app.
+This starts:
+
+- Vite for the React UI,
+- TypeScript watch mode for the Electron main process,
+- and Electron itself.
 
 ## Build
 
-```bash
+```powershell
 npm run build
 ```
 
 ## Package For Windows
 
-```bash
+```powershell
 npm run dist
 ```
 
 Build artifacts are written to `release/`.
 
-## First Version Workflow
+## Usage
 
 1. Open MotionWall.
-2. Browse the default generated wallpapers.
-3. Use `Importar` to add a GIF, video, image, or local HTML animation.
-4. Select the wallpaper in the library.
-5. Preview it in the right panel.
-6. Press `Establecer`.
-7. Use pause/resume/stop controls from the preview panel.
-8. Configure taskbar style and performance settings from the settings pages.
+2. Select a bundled wallpaper or import your own file.
+3. Press `Establecer`.
+4. Minimize MotionWall; it stays available in the Windows tray.
+5. Use the tray menu to show the app, reattach the wallpaper, stop the wallpaper, or exit.
+
+## Diagnostics
+
+When setting a wallpaper, MotionWall logs the full flow:
+
+- renderer button click,
+- IPC call,
+- wallpaper ID,
+- file path,
+- file existence,
+- wallpaper host process,
+- Electron host window,
+- PowerShell helper execution,
+- and native Win32 result.
+
+Logs appear in the terminal running `npm run dev`.
 
 ## Legal Notice
 
-MotionWall does not include copyrighted series, film, game, anime, or brand assets. Bundled wallpapers are generated placeholders owned by the project. Users are responsible for ensuring they have the rights to any files they import locally.
+MotionWall does not include copyrighted series, film, game, anime, or brand assets. Bundled wallpapers are generated abstract placeholders. Users are responsible for ensuring they have the rights to any files they import locally.
 
-## Native Integration Notes
+## Contributing
 
-The Windows bridge scripts are intentionally small and isolated. A production hardening pass could replace them with a signed native helper module, for example:
-
-- a Node-API addon written in Rust/C++,
-- a small signed companion executable,
-- or a maintained internal package such as `@motionwall/windows-bridge`.
-
-That helper would expose:
-
-- desktop WorkerW/Progman attachment,
-- taskbar composition effects,
-- foreground fullscreen detection,
-- multi-monitor wallpaper host management,
-- and safer native error reporting.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

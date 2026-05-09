@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu } from "electron";
+import { app, BrowserWindow, Menu, Tray } from "electron";
 import path from "node:path";
 import { MotionWallDatabase } from "./db/database";
 import { FileService } from "./files/fileService";
@@ -16,13 +16,70 @@ let mainWindow: BrowserWindow | null = null;
 let database: MotionWallDatabase | null = null;
 let powerService: PowerService | null = null;
 let taskbarServiceInstance: TaskbarService | null = null;
+let wallpaperServiceInstance: WallpaperService | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
+const isWallpaperHostProcess = process.argv.includes("--motionwall-wallpaper-host");
 
 registerMotionWallSchemes();
+
+if (isWallpaperHostProcess) {
+  app.setPath("userData", path.join(app.getPath("appData"), "MotionWall", "wallpaper-host"));
+}
 
 function getAppIconPath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, "motionwall-logo.png")
     : path.join(app.getAppPath(), "public", "motionwall-logo.png");
+}
+
+function showMainWindow(): void {
+  if (!mainWindow) {
+    return;
+  }
+
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray(wallpaperService: WallpaperService): void {
+  if (tray) {
+    return;
+  }
+
+  tray = new Tray(getAppIconPath());
+  tray.setToolTip("MotionWall");
+  tray.setContextMenu(Menu.buildFromTemplate([
+    {
+      label: "Mostrar MotionWall",
+      click: () => showMainWindow()
+    },
+    {
+      label: "Reanclar wallpaper",
+      click: () => {
+        void wallpaperService.ensureWallpaperAttached("bandeja del sistema");
+      }
+    },
+    {
+      label: "Detener wallpaper",
+      click: () => {
+        wallpaperService.stop();
+      }
+    },
+    { type: "separator" },
+    {
+      label: "Salir",
+      click: () => {
+        isQuitting = true;
+        wallpaperService.stop();
+        app.quit();
+      }
+    }
+  ]));
+  tray.on("double-click", () => showMainWindow());
 }
 
 async function createMainWindow(wallpaperService?: WallpaperService): Promise<void> {
@@ -52,14 +109,28 @@ async function createMainWindow(wallpaperService?: WallpaperService): Promise<vo
     mainWindow?.show();
   });
 
+  mainWindow.on("close", (event) => {
+    if (!isQuitting && process.platform === "win32") {
+      event.preventDefault();
+      mainWindow?.hide();
+      void wallpaperService?.ensureWallpaperAttached("ventana principal cerrada a bandeja");
+    }
+  });
+
   mainWindow.on("closed", () => {
     mainWindow = null;
-    if (process.platform !== "darwin") {
+    if (process.platform !== "darwin" && !tray) {
       app.quit();
     }
   });
 
-  mainWindow.on("minimize", () => {
+  (mainWindow as unknown as { on(event: string, listener: (...args: unknown[]) => void): void }).on("minimize", (event) => {
+    if (process.platform === "win32") {
+      if (event && typeof event === "object" && "preventDefault" in event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+      mainWindow?.hide();
+    }
     void wallpaperService?.ensureWallpaperAttached("ventana principal minimizada");
   });
 
@@ -79,12 +150,12 @@ async function createMainWindow(wallpaperService?: WallpaperService): Promise<vo
 }
 
 app.setName("MotionWall");
-app.setAppUserModelId("dev.motionwall.app");
+app.setAppUserModelId(isWallpaperHostProcess ? "dev.motionwall.wallpaper-host" : "dev.motionwall.app");
 
 void app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
 
-  if (process.argv.includes("--motionwall-wallpaper-host")) {
+  if (isWallpaperHostProcess) {
     await runWallpaperHost();
     return;
   }
@@ -98,6 +169,7 @@ void app.whenReady().then(async () => {
   const fileService = new FileService(paths, database);
   const wallpaperService = new WallpaperService(database, settingsService, paths);
   const taskbarService = new TaskbarService(nativeBridge, settingsService);
+  wallpaperServiceInstance = wallpaperService;
   taskbarServiceInstance = taskbarService;
   const startupSettings = settingsService.getSettings();
 
@@ -111,6 +183,7 @@ void app.whenReady().then(async () => {
 
   powerService = new PowerService(settingsService, wallpaperService, nativeBridge);
   powerService.start();
+  createTray(wallpaperService);
 
   if (process.platform === "win32" && startupSettings.taskbarStyle !== "normal") {
     void taskbarService.setStyle(startupSettings.taskbarStyle);
@@ -126,12 +199,14 @@ void app.whenReady().then(async () => {
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
+  if (process.platform !== "darwin" && !tray) {
     app.quit();
   }
 });
 
 app.on("before-quit", () => {
+  isQuitting = true;
+  wallpaperServiceInstance?.stop();
   powerService?.stop();
   taskbarServiceInstance?.stop();
   database?.close();
