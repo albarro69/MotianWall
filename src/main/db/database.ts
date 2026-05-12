@@ -88,6 +88,30 @@ const bundledWallpapers: Array<{
     fileType: "web",
     fileName: "soft-horizon.html",
     thumbnailName: "soft-horizon-thumb.svg"
+  },
+  {
+    id: "bundled-liquid-violet",
+    title: "Liquid Violet",
+    category: "abstracto",
+    fileType: "web",
+    fileName: "liquid-violet.html",
+    thumbnailName: "liquid-violet-thumb.svg"
+  },
+  {
+    id: "bundled-calm-stars",
+    title: "Calm Stars",
+    category: "minimalista",
+    fileType: "web",
+    fileName: "calm-stars.html",
+    thumbnailName: "calm-stars-thumb.svg"
+  },
+  {
+    id: "bundled-lunar-mist",
+    title: "Lunar Mist",
+    category: "naturaleza",
+    fileType: "web",
+    fileName: "lunar-mist.html",
+    thumbnailName: "lunar-mist-thumb.svg"
   }
 ];
 

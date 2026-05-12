@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu, Tray } from "electron";
+import fs from "node:fs";
 import path from "node:path";
 import { MotionWallDatabase } from "./db/database";
 import { FileService } from "./files/fileService";
@@ -20,6 +21,37 @@ let wallpaperServiceInstance: WallpaperService | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 const isWallpaperHostProcess = process.argv.includes("--motionwall-wallpaper-host");
+
+function appendStartupLog(message: string): void {
+  if (isWallpaperHostProcess) {
+    return;
+  }
+
+  try {
+    const logDir = path.join(app.getPath("userData"), "logs");
+    fs.mkdirSync(logDir, { recursive: true });
+    fs.appendFileSync(path.join(logDir, "main.log"), `[${new Date().toISOString()}] ${message}\n`, "utf8");
+  } catch {
+    // Logging must never block app startup.
+  }
+}
+
+process.on("uncaughtException", (error) => {
+  appendStartupLog(`uncaughtException ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+});
+
+process.on("unhandledRejection", (reason) => {
+  appendStartupLog(`unhandledRejection ${reason instanceof Error ? reason.stack ?? reason.message : String(reason)}`);
+});
+
+if (!isWallpaperHostProcess) {
+  const gotLock = app.requestSingleInstanceLock();
+  if (!gotLock) {
+    app.quit();
+  } else {
+    app.on("second-instance", () => showMainWindow());
+  }
+}
 
 registerMotionWallSchemes();
 
@@ -147,6 +179,7 @@ app.setName("MotionWall");
 app.setAppUserModelId(isWallpaperHostProcess ? "dev.motionwall.wallpaper-host" : "dev.motionwall.app");
 
 void app.whenReady().then(async () => {
+  appendStartupLog(`ready packaged=${app.isPackaged} version=${app.getVersion()}`);
   Menu.setApplicationMenu(null);
 
   if (isWallpaperHostProcess) {
@@ -177,9 +210,11 @@ void app.whenReady().then(async () => {
 
   await createMainWindow(wallpaperService);
 
-  powerService = new PowerService(settingsService, wallpaperService, nativeBridge);
-  powerService.start();
-  createTray(wallpaperService);
+  setTimeout(() => {
+    powerService = new PowerService(settingsService, wallpaperService, nativeBridge);
+    powerService.start();
+    createTray(wallpaperService);
+  }, 300);
 
   if (process.platform === "win32" && startupSettings.taskbarStyle !== "normal") {
     void taskbarService.setStyle(startupSettings.taskbarStyle);

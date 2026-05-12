@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liquid Violet</title>
+    <style>
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #08050c; }
+      body::before {
+        position: fixed;
+        inset: -20%;
+        content: "";
+        background:
+          radial-gradient(circle at 22% 34%, rgba(14, 165, 233, .65), transparent 24%),
+          radial-gradient(circle at 48% 48%, rgba(168, 85, 247, .78), transparent 28%),
+          radial-gradient(circle at 76% 58%, rgba(244, 114, 182, .64), transparent 26%),
+          #08050c;
+        filter: blur(34px);
+        animation: liquid 15s ease-in-out infinite alternate;
+      }
+      body::after {
+        position: fixed;
+        inset: 14% 10%;
+        content: "";
+        border: 1px solid rgba(255,255,255,.12);
+        box-shadow: inset 0 0 80px rgba(216,180,254,.08);
+        animation: pane 8s ease-in-out infinite alternate;
+      }
+      @keyframes liquid { to { transform: rotate(12deg) scale(1.12) translate(3%, -2%); } }
+      @keyframes pane { to { transform: scale(.96); opacity: .62; } }
+    </style>
+  </head>
+  <body></body>
+</html>
