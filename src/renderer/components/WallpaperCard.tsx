@@ -18,7 +18,7 @@ export function WallpaperCard({ wallpaper, active, onSelect, onApply, onFavorite
   return (
     <article className={clsx("wallpaper-card", active && "active")}>
       <button className="thumb-button" onClick={() => onSelect(wallpaper)}>
-        <img src={wallpaper.thumbnailUrl} alt={wallpaper.title} />
+        <img src={wallpaper.thumbnailUrl} alt={wallpaper.title} loading="lazy" decoding="async" />
         <span className="type-badge">{formatFileType(wallpaper.fileType)}</span>
         {wallpaper.isBundled && (
           <span className="source-badge">

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prism Drift</title>
+    <style>
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #08060c; }
+      body::before,
+      body::after {
+        position: fixed;
+        inset: -16%;
+        content: "";
+        filter: blur(38px);
+      }
+      body::before {
+        background:
+          radial-gradient(circle at 24% 36%, rgba(56, 189, 248, .72), transparent 23%),
+          radial-gradient(circle at 54% 44%, rgba(168, 85, 247, .68), transparent 25%),
+          radial-gradient(circle at 76% 60%, rgba(244, 114, 182, .7), transparent 24%);
+        animation: drift 16s ease-in-out infinite alternate;
+      }
+      body::after {
+        background:
+          linear-gradient(116deg, transparent 22%, rgba(255,255,255,.13) 36%, transparent 48%),
+          linear-gradient(74deg, transparent 42%, rgba(251,191,36,.16) 56%, transparent 66%);
+        animation: slide 11s ease-in-out infinite alternate;
+      }
+      @keyframes drift { to { transform: translate3d(4%, -3%, 0) rotate(10deg) scale(1.08); } }
+      @keyframes slide { to { transform: translate3d(-5%, 4%, 0); opacity: .72; } }
+    </style>
+  </head>
+  <body></body>
+</html>

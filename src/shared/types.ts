@@ -3,6 +3,7 @@ export const WALLPAPER_CATEGORIES = [
   "naturaleza",
   "abstracto",
   "minimalista",
+  "coches",
   "juegos",
   "series",
   "personalizado"
@@ -24,6 +25,10 @@ export type WallpaperSourceKind = "bundled" | "local";
 export type PlaybackQuality = "baja" | "media" | "alta";
 export type ThemeMode = "dark" | "light";
 export type SortMode = "recientes" | "favoritos" | "nombre";
+export type WallpaperRuntimeMode = "none" | "static" | "animated";
+export type WallpaperFit = "cover" | "contain" | "fill";
+export type ImageFilter = "none" | "soft" | "cinematic" | "mono";
+export type ImportBackdrop = "dark" | "violet" | "rose" | "panel";
 
 export interface Wallpaper {
   id: string;
@@ -76,12 +81,19 @@ export interface AppSettings {
   wallpaperDirectory: string;
   taskbarStyle: TaskbarStyle;
   lowPowerMode: boolean;
+  wallpaperFit: WallpaperFit;
+  imageFilter: ImageFilter;
+  invertWallpaper: boolean;
+  playbackSpeed: number;
+  themeColor: string;
+  importBackdrop: ImportBackdrop;
 }
 
 export interface WallpaperRuntimeState {
   activeWallpaperId: string | null;
   isRunning: boolean;
   isPaused: boolean;
+  mode: WallpaperRuntimeMode;
   lastNativeMessage: string | null;
 }
 
@@ -110,7 +122,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   volume: 0,
   wallpaperDirectory: "",
   taskbarStyle: "normal",
-  lowPowerMode: true
+  lowPowerMode: true,
+  wallpaperFit: "cover",
+  imageFilter: "none",
+  invertWallpaper: false,
+  playbackSpeed: 1,
+  themeColor: "#d8b4fe",
+  importBackdrop: "violet"
 };
 
 export const LEGAL_DISCLAIMER =

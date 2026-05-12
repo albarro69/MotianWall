@@ -78,9 +78,7 @@ export function registerIpcHandlers(services: IpcServices): void {
 
   ipcMain.handle("settings:update", (_event, partial: Partial<AppSettings>) => {
     const settings = services.settingsService.updateSettings(partial);
-    if (typeof partial.volume === "number") {
-      services.wallpaperService.syncVolume();
-    }
+    services.wallpaperService.syncSettings(partial);
     return settings;
   });
 

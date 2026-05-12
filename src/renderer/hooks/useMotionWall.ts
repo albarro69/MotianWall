@@ -15,6 +15,7 @@ const defaultRuntime: WallpaperRuntimeState = {
   activeWallpaperId: null,
   isRunning: false,
   isPaused: false,
+  mode: "none",
   lastNativeMessage: null
 };
 
@@ -42,11 +43,15 @@ export function useMotionWall() {
 
   useEffect(() => {
     void load().catch((error) => setMessage(error instanceof Error ? error.message : String(error)));
-  }, [load]);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
   }, [settings.theme]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--user-accent", settings.themeColor);
+  }, [settings.themeColor]);
 
   useEffect(() => {
     if (!message) {
@@ -66,7 +71,7 @@ export function useMotionWall() {
     } finally {
       setBusy(false);
     }
-  }, [load]);
+  }, []);
 
   const toggleFavorite = useCallback(async (wallpaper: Wallpaper) => {
     const updated = await window.motionWall.toggleFavorite(wallpaper.id, !wallpaper.isFavorite);
@@ -91,7 +96,7 @@ export function useMotionWall() {
       } else {
         setMessage(nativeText || "Wallpaper activo.");
       }
-      await load();
+      setWallpapers((items) => items.map((item) => item.id === id ? { ...item, lastUsedAt: new Date().toISOString() } : item));
       return result.native;
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
@@ -114,7 +119,7 @@ export function useMotionWall() {
         : result.native.message;
       setNativeMessage(nativeText);
       setMessage(nativeText);
-      await load();
+      setWallpapers((items) => items.map((item) => item.id === id ? { ...item, lastUsedAt: new Date().toISOString() } : item));
       return result.native;
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);

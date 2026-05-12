@@ -33,7 +33,7 @@ export class TaskbarService {
 
     this.reapplier = setInterval(() => {
       void this.nativeBridge.setTaskbarStyle(style);
-    }, 3500);
+    }, 8000);
     this.reapplier.unref?.();
   }
 }

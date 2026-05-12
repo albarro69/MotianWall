@@ -15,20 +15,31 @@ export class WallpaperHostController {
   private process: ChildProcessWithoutNullStreams | null = null;
   private lastNativeMessage: string | null = null;
   private payloadPath: string | null = null;
+  private hostDataDir: string | null = null;
+  private readonly expectedStops = new WeakSet<ChildProcessWithoutNullStreams>();
 
-  constructor(private readonly paths: MotionWallPaths) {}
+  constructor(
+    private readonly paths: MotionWallPaths,
+    private readonly onUnexpectedExit?: (message: string) => void
+  ) {}
 
   getLastNativeMessage(): string | null {
     return this.lastNativeMessage;
   }
 
   async setWallpaper(wallpaper: Wallpaper, settings: AppSettings, elevated = false): Promise<NativeOperationResult> {
-    await this.destroy();
+    const previousProcess = this.process;
+    const previousPayloadPath = this.payloadPath;
+    const previousHostDataDir = this.hostDataDir;
 
-    this.payloadPath = path.join(this.paths.userDataDir, `wallpaper-host-${Date.now()}.json`);
-    await fs.writeFile(this.payloadPath, JSON.stringify({ wallpaper, settings, elevated }), "utf8");
+    const hostRootDir = path.join(this.paths.userDataDir, "wallpaper-host");
+    const nextHostDataDir = path.join(hostRootDir, `host-${Date.now()}`);
+    await fs.mkdir(nextHostDataDir, { recursive: true });
 
-    const args = this.getHostArgs(this.payloadPath);
+    const nextPayloadPath = path.join(nextHostDataDir, "payload.json");
+    await fs.writeFile(nextPayloadPath, JSON.stringify({ wallpaper, settings, elevated }), "utf8");
+
+    const args = this.getHostArgs(nextPayloadPath, nextHostDataDir);
     console.log("[MotionWall:hostController] spawn host", { execPath: process.execPath, args, wallpaper: wallpaper.id });
 
     const child = spawn(process.execPath, args, {
@@ -42,6 +53,8 @@ export class WallpaperHostController {
     });
 
     this.process = child;
+    this.payloadPath = nextPayloadPath;
+    this.hostDataDir = nextHostDataDir;
     child.stderr.on("data", (chunk) => {
       const text = chunk.toString().trim();
       if (text) {
@@ -54,9 +67,33 @@ export class WallpaperHostController {
       if (this.process === child) {
         this.process = null;
       }
+      if (!this.expectedStops.has(child)) {
+        this.onUnexpectedExit?.(`El host de wallpaper se cerro inesperadamente. Code=${code ?? "null"} Signal=${signal ?? "null"}`);
+      }
     });
 
-    return this.waitForReady(child);
+    const result = await this.waitForReady(child);
+    if (result.ok) {
+      this.stopProcess(previousProcess);
+      if (previousPayloadPath && previousPayloadPath !== nextPayloadPath && !previousHostDataDir) {
+        await fs.unlink(previousPayloadPath).catch(() => undefined);
+      }
+      this.cleanupPathLater(previousHostDataDir);
+      return result;
+    }
+
+    this.expectedStops.add(child);
+    this.stopProcess(child);
+    this.cleanupPathLater(nextHostDataDir);
+    if (previousProcess && !previousProcess.killed) {
+      this.process = previousProcess;
+      this.hostDataDir = previousHostDataDir;
+    } else if (this.process === child) {
+      this.process = null;
+      this.hostDataDir = null;
+    }
+    this.payloadPath = previousPayloadPath;
+    return result;
   }
 
   pause(): void {
@@ -71,17 +108,22 @@ export class WallpaperHostController {
     this.send({ type: "volume", value: Math.max(0, Math.min(1, volume)) });
   }
 
-  async destroy(): Promise<void> {
-    if (this.process && !this.process.killed) {
-      this.send({ type: "stop" });
-      this.process.kill();
-    }
-    this.process = null;
+  updateSettings(settings: AppSettings): void {
+    this.send({ type: "settings", settings });
+  }
 
-    if (this.payloadPath) {
+  async destroy(): Promise<void> {
+    const currentHostDataDir = this.hostDataDir;
+    this.stopProcess(this.process);
+    this.process = null;
+    this.hostDataDir = null;
+
+    if (this.payloadPath && !currentHostDataDir) {
       await fs.unlink(this.payloadPath).catch(() => undefined);
       this.payloadPath = null;
     }
+    this.payloadPath = null;
+    this.cleanupPathLater(currentHostDataDir);
   }
 
   isRunning(): boolean {
@@ -167,22 +209,64 @@ export class WallpaperHostController {
     if (!this.process || this.process.killed) {
       return;
     }
-    this.process.stdin.write(`${JSON.stringify(command)}\n`);
+    this.sendTo(this.process, command);
   }
 
-  private getHostArgs(payloadPath: string): string[] {
+  private sendTo(child: ChildProcessWithoutNullStreams, command: Record<string, unknown>): void {
+    if (child.killed || child.stdin.destroyed) {
+      return;
+    }
+    child.stdin.write(`${JSON.stringify(command)}\n`);
+  }
+
+  private stopProcess(child: ChildProcessWithoutNullStreams | null): void {
+    if (!child || child.killed) {
+      return;
+    }
+    this.expectedStops.add(child);
+    this.sendTo(child, { type: "stop" });
+    child.kill();
+  }
+
+  private getHostArgs(payloadPath: string, hostDataDir: string): string[] {
+    const chromeSwitches = [
+      `--user-data-dir=${hostDataDir}`,
+      "--disable-backgrounding-occluded-windows",
+      "--disable-background-timer-throttling",
+      "--disable-renderer-backgrounding",
+      "--disable-features=CalculateNativeWinOcclusion",
+      "--disable-http-cache",
+      "--disable-gpu-shader-disk-cache",
+      "--disk-cache-size=1",
+      "--media-cache-size=1"
+    ];
     const hostArgs = [
       "--motionwall-wallpaper-host",
       `--motionwall-host-payload=${payloadPath}`
     ];
 
     if (app.isPackaged) {
-      return hostArgs;
+      return [
+        ...chromeSwitches,
+        ...hostArgs
+      ];
     }
 
     return [
+      ...chromeSwitches,
       app.getAppPath(),
       ...hostArgs
     ];
+  }
+
+  private cleanupPathLater(targetPath: string | null): void {
+    if (!targetPath) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void fs.rm(targetPath, { recursive: true, force: true });
+    }, 2000);
+    timer.unref?.();
   }
 }

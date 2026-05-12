@@ -44,8 +44,35 @@ export class WindowsNativeBridge {
 
     const args = ["-Style", style];
     console.log("[MotionWall:native] setTaskbarStyle", { style });
-    const result = await this.runScript("taskbar-style.ps1", args);
-    return result.ok ? result : this.runScriptElevated("taskbar-style.ps1", args, "Se ha pedido permiso de administrador para modificar la barra de tareas.");
+    return this.runScript("taskbar-style.ps1", args);
+  }
+
+  async setStaticWallpaper(filePath: string, style = "fill"): Promise<NativeOperationResult> {
+    if (process.platform !== "win32") {
+      return {
+        ok: false,
+        message: "El wallpaper estatico del sistema solo se puede aplicar desde Windows."
+      };
+    }
+
+    const args = ["-Path", filePath, "-Style", style];
+    console.log("[MotionWall:native] setStaticWallpaper", { filePath, style });
+    return this.runScript("set-static-wallpaper.ps1", args);
+  }
+
+  async setStaticWallpaperElevated(filePath: string, style = "fill"): Promise<NativeOperationResult> {
+    if (process.platform !== "win32") {
+      return {
+        ok: false,
+        message: "El wallpaper estatico del sistema solo se puede aplicar desde Windows."
+      };
+    }
+
+    return this.runScriptElevated(
+      "set-static-wallpaper.ps1",
+      ["-Path", filePath, "-Style", style],
+      "Se ha pedido permiso de administrador para aplicar el wallpaper estatico."
+    );
   }
 
   async isForegroundFullscreen(): Promise<boolean> {
@@ -64,7 +91,7 @@ export class WindowsNativeBridge {
     return new Promise((resolve) => {
       execFile(
         "powershell.exe",
-        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath, ...args],
+        ["-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", scriptPath, ...args],
         {
           timeout: 8000,
           windowsHide: true
@@ -94,6 +121,8 @@ export class WindowsNativeBridge {
     const scriptPath = path.join(this.paths.windowsScriptsDir, scriptName);
     const escapedArgs = [
       "-NoProfile",
+      "-WindowStyle",
+      "Hidden",
       "-ExecutionPolicy",
       "Bypass",
       "-File",

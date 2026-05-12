@@ -25,6 +25,14 @@ registerMotionWallSchemes();
 
 if (isWallpaperHostProcess) {
   app.setPath("userData", path.join(app.getPath("appData"), "MotionWall", "wallpaper-host"));
+  app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+  app.commandLine.appendSwitch("disable-background-timer-throttling");
+  app.commandLine.appendSwitch("disable-renderer-backgrounding");
+  app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+  app.commandLine.appendSwitch("disable-http-cache");
+  app.commandLine.appendSwitch("disable-gpu-shader-disk-cache");
+  app.commandLine.appendSwitch("disk-cache-size", "1");
+  app.commandLine.appendSwitch("media-cache-size", "1");
 }
 
 function getAppIconPath(): string {
@@ -91,7 +99,7 @@ async function createMainWindow(wallpaperService?: WallpaperService): Promise<vo
     title: "MotionWall",
     icon: getAppIconPath(),
     backgroundColor: "#0b1020",
-    show: false,
+    show: true,
     titleBarStyle: process.platform === "darwin" ? "hidden" : "default",
     trafficLightPosition: { x: 16, y: 16 },
     webPreferences: {
@@ -105,15 +113,10 @@ async function createMainWindow(wallpaperService?: WallpaperService): Promise<vo
   mainWindow.setMenuBarVisibility(false);
   mainWindow.removeMenu();
 
-  mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
-  });
-
   mainWindow.on("close", (event) => {
     if (!isQuitting && process.platform === "win32") {
       event.preventDefault();
       mainWindow?.hide();
-      void wallpaperService?.ensureWallpaperAttached("ventana principal cerrada a bandeja");
     }
   });
 
@@ -131,15 +134,6 @@ async function createMainWindow(wallpaperService?: WallpaperService): Promise<vo
       }
       mainWindow?.hide();
     }
-    void wallpaperService?.ensureWallpaperAttached("ventana principal minimizada");
-  });
-
-  mainWindow.on("restore", () => {
-    void wallpaperService?.ensureWallpaperAttached("ventana principal restaurada");
-  });
-
-  mainWindow.on("hide", () => {
-    void wallpaperService?.ensureWallpaperAttached("ventana principal ocultada");
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {
@@ -167,7 +161,7 @@ void app.whenReady().then(async () => {
   const settingsService = new SettingsService(database);
   const nativeBridge = new WindowsNativeBridge(paths);
   const fileService = new FileService(paths, database);
-  const wallpaperService = new WallpaperService(database, settingsService, paths);
+  const wallpaperService = new WallpaperService(database, settingsService, nativeBridge, paths);
   const taskbarService = new TaskbarService(nativeBridge, settingsService);
   wallpaperServiceInstance = wallpaperService;
   taskbarServiceInstance = taskbarService;
@@ -181,6 +175,8 @@ void app.whenReady().then(async () => {
     taskbarService
   });
 
+  await createMainWindow(wallpaperService);
+
   powerService = new PowerService(settingsService, wallpaperService, nativeBridge);
   powerService.start();
   createTray(wallpaperService);
@@ -188,8 +184,6 @@ void app.whenReady().then(async () => {
   if (process.platform === "win32" && startupSettings.taskbarStyle !== "normal") {
     void taskbarService.setStyle(startupSettings.taskbarStyle);
   }
-
-  await createMainWindow(wallpaperService);
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -199,6 +193,10 @@ void app.whenReady().then(async () => {
 });
 
 app.on("window-all-closed", () => {
+  if (isWallpaperHostProcess) {
+    return;
+  }
+
   if (process.platform !== "darwin" && !tray) {
     app.quit();
   }

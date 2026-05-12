@@ -24,6 +24,7 @@ export function formatCategory(category: WallpaperCategory): string {
     naturaleza: "Naturaleza",
     abstracto: "Abstracto",
     minimalista: "Minimalista",
+    coches: "Coches",
     juegos: "Juegos",
     series: "Series",
     personalizado: "Personalizado"

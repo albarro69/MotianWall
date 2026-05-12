@@ -64,6 +64,30 @@ const bundledWallpapers: Array<{
     fileType: "web",
     fileName: "deep-meadow.html",
     thumbnailName: "deep-meadow-thumb.svg"
+  },
+  {
+    id: "bundled-prism-drift",
+    title: "Prism Drift",
+    category: "abstracto",
+    fileType: "web",
+    fileName: "prism-drift.html",
+    thumbnailName: "prism-drift-thumb.svg"
+  },
+  {
+    id: "bundled-midnight-lines",
+    title: "Midnight Lines",
+    category: "minimalista",
+    fileType: "web",
+    fileName: "midnight-lines.html",
+    thumbnailName: "midnight-lines-thumb.svg"
+  },
+  {
+    id: "bundled-soft-horizon",
+    title: "Soft Horizon",
+    category: "naturaleza",
+    fileType: "web",
+    fileName: "soft-horizon.html",
+    thumbnailName: "soft-horizon-thumb.svg"
   }
 ];
 
@@ -269,6 +293,15 @@ export class MotionWallDatabase {
 
   private seedBundledWallpapers(): void {
     const now = new Date().toISOString();
+    const keepIds = bundledWallpapers.map((wallpaper) => wallpaper.id);
+    const placeholders = keepIds.map(() => "?").join(", ");
+
+    this.db.prepare(`
+      DELETE FROM wallpapers
+      WHERE source_kind = 'bundled'
+      AND id NOT IN (${placeholders})
+    `).run(...keepIds);
+
     const insert = this.db.prepare(`
       INSERT OR IGNORE INTO wallpapers (
         id, title, category, file_type, mime_type, file_path, thumbnail_path,

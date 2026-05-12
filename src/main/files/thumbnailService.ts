@@ -8,6 +8,7 @@ const categoryColors: Record<WallpaperCategory, { a: string; b: string; c: strin
   naturaleza: { a: "#3ddc97", b: "#107c78", c: "#071b18" },
   abstracto: { a: "#4cc9f0", b: "#7c3aed", c: "#08111f" },
   minimalista: { a: "#cbd5e1", b: "#64748b", c: "#0b1020" },
+  coches: { a: "#f9a8d4", b: "#8b5cf6", c: "#09070f" },
   juegos: { a: "#f8d66d", b: "#ef476f", c: "#141218" },
   series: { a: "#fb923c", b: "#22d3ee", c: "#121826" },
   personalizado: { a: "#a7f3d0", b: "#60a5fa", c: "#0b1220" }

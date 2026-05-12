@@ -112,20 +112,6 @@ export class FileService {
       throw new Error("Solo se pueden eliminar fondos importados por el usuario.");
     }
 
-    const confirmation = await dialog.showMessageBox({
-      type: "warning",
-      buttons: ["Eliminar", "Cancelar"],
-      defaultId: 1,
-      cancelId: 1,
-      title: "Eliminar fondo",
-      message: `¿Eliminar "${wallpaper.title}"?`,
-      detail: "Se borrará de la biblioteca y de la carpeta local de MotionWall."
-    });
-
-    if (confirmation.response !== 0) {
-      return { ok: false, message: "Eliminación cancelada." };
-    }
-
     const pathsToDelete = new Set([wallpaper.filePath, wallpaper.thumbnailPath]);
     for (const candidate of pathsToDelete) {
       await this.deleteIfInsideAppStorage(candidate);

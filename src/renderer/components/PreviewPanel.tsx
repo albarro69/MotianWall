@@ -1,14 +1,15 @@
-import { Pause, Play, ShieldCheck, Square, Wand2 } from "lucide-react";
-import type { Wallpaper, WallpaperRuntimeState } from "@shared/types";
+import { Pause, Play, Square, Wand2 } from "lucide-react";
+import type { AppSettings, ImageFilter, Wallpaper, WallpaperFit, WallpaperRuntimeState } from "@shared/types";
 import { formatCategory, formatDuration, formatFileType, formatResolution } from "@renderer/lib/format";
 import { useEffect, useRef } from "react";
 
 interface PreviewPanelProps {
   wallpaper: Wallpaper | null;
   runtime: WallpaperRuntimeState;
+  settings: AppSettings;
   busy: boolean;
   onSetWallpaper: (id: string) => Promise<unknown>;
-  onSetWallpaperElevated: (id: string) => Promise<unknown>;
+  onUpdateSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
   onPauseOrResume: () => Promise<void>;
   onStop: () => Promise<void>;
   onMetadata: (wallpaper: Wallpaper, metadata: { width?: number | null; height?: number | null; durationSeconds?: number | null }) => void;
@@ -17,9 +18,10 @@ interface PreviewPanelProps {
 export function PreviewPanel({
   wallpaper,
   runtime,
+  settings,
   busy,
   onSetWallpaper,
-  onSetWallpaperElevated,
+  onUpdateSettings,
   onPauseOrResume,
   onStop,
   onMetadata
@@ -40,7 +42,12 @@ export function PreviewPanel({
   }
 
   const active = runtime.activeWallpaperId === wallpaper.id && runtime.isRunning;
+  const staticActive = active && runtime.mode === "static";
   const duration = formatDuration(wallpaper.durationSeconds);
+  const previewStyle = {
+    objectFit: settings.wallpaperFit,
+    filter: buildPreviewFilter(settings)
+  };
 
   const reportMetadata = (metadata: { width?: number | null; height?: number | null; durationSeconds?: number | null }) => {
     const signature = JSON.stringify(metadata);
@@ -61,6 +68,8 @@ export function PreviewPanel({
             loop
             playsInline
             autoPlay
+            preload="metadata"
+            style={previewStyle}
             onLoadedMetadata={(event) => {
               const video = event.currentTarget;
               reportMetadata({
@@ -71,11 +80,13 @@ export function PreviewPanel({
             }}
           />
         ) : wallpaper.fileType === "web" ? (
-          <iframe src={wallpaper.fileUrl} title={wallpaper.title} sandbox="allow-scripts allow-same-origin" />
+          <iframe src={wallpaper.fileUrl} title={wallpaper.title} sandbox="allow-scripts allow-same-origin" loading="lazy" style={{ filter: previewStyle.filter }} />
         ) : (
           <img
             src={wallpaper.fileUrl}
             alt={wallpaper.title}
+            decoding="async"
+            style={previewStyle}
             onLoad={(event) => {
               const image = event.currentTarget;
               reportMetadata({
@@ -103,10 +114,7 @@ export function PreviewPanel({
           <Play size={17} />
           Establecer
         </button>
-        <button className="tool-button" disabled={busy} onClick={() => void onSetWallpaperElevated(wallpaper.id)} title="Establecer con permisos de administrador">
-          <ShieldCheck size={17} />
-        </button>
-        <button className="tool-button" disabled={!runtime.isRunning} onClick={() => void onPauseOrResume()} title={runtime.isPaused ? "Reanudar" : "Pausar"}>
+        <button className="tool-button" disabled={!runtime.isRunning || runtime.mode === "static"} onClick={() => void onPauseOrResume()} title={runtime.isPaused ? "Reanudar" : "Pausar"}>
           {runtime.isPaused ? <Play size={17} /> : <Pause size={17} />}
         </button>
         <button className="tool-button" disabled={!runtime.isRunning} onClick={() => void onStop()} title="Detener">
@@ -116,9 +124,77 @@ export function PreviewPanel({
 
       {active && (
         <div className="active-strip">
-          <span>{runtime.isPaused ? "Pausado" : "Activo"}</span>
+          <span>{staticActive ? "Fondo de Windows" : runtime.isPaused ? "Pausado" : "Activo"}</span>
         </div>
       )}
+
+      <div className="wallpaper-editor">
+        <div className="editor-heading">
+          <span>Editor</span>
+          <input
+            type="color"
+            value={settings.themeColor}
+            onChange={(event) => void onUpdateSettings({ themeColor: event.target.value })}
+            title="Color del tema"
+          />
+        </div>
+
+        <label className="editor-row">
+          <span>Velocidad</span>
+          <input
+            type="range"
+            min="0.5"
+            max="2"
+            step="0.25"
+            value={settings.playbackSpeed}
+            onChange={(event) => void onUpdateSettings({ playbackSpeed: Number(event.target.value) })}
+          />
+          <b>{settings.playbackSpeed.toFixed(2)}x</b>
+        </label>
+
+        <label className="editor-row">
+          <span>Posición</span>
+          <select value={settings.wallpaperFit} onChange={(event) => void onUpdateSettings({ wallpaperFit: event.target.value as WallpaperFit })}>
+            <option value="cover">Rellenar</option>
+            <option value="contain">Ajustar</option>
+            <option value="fill">Estirar</option>
+          </select>
+        </label>
+
+        <label className="editor-row">
+          <span>Filtro</span>
+          <select value={settings.imageFilter} onChange={(event) => void onUpdateSettings({ imageFilter: event.target.value as ImageFilter })}>
+            <option value="none">Ninguno</option>
+            <option value="soft">Suave</option>
+            <option value="cinematic">Cine</option>
+            <option value="mono">Mono</option>
+          </select>
+        </label>
+
+        <button
+          className={settings.invertWallpaper ? "editor-toggle active" : "editor-toggle"}
+          onClick={() => void onUpdateSettings({ invertWallpaper: !settings.invertWallpaper })}
+        >
+          Invertir colores
+        </button>
+      </div>
     </section>
   );
+}
+
+function buildPreviewFilter(settings: Pick<AppSettings, "imageFilter" | "invertWallpaper">): string {
+  const filters: string[] = [];
+  if (settings.imageFilter === "soft") {
+    filters.push("saturate(1.08)", "contrast(0.96)", "brightness(1.04)");
+  }
+  if (settings.imageFilter === "cinematic") {
+    filters.push("saturate(1.12)", "contrast(1.08)", "brightness(0.94)");
+  }
+  if (settings.imageFilter === "mono") {
+    filters.push("grayscale(1)", "contrast(1.05)");
+  }
+  if (settings.invertWallpaper) {
+    filters.push("invert(1)");
+  }
+  return filters.length ? filters.join(" ") : "none";
 }

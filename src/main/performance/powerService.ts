@@ -19,7 +19,7 @@ export class PowerService {
 
     this.fullscreenTimer = setInterval(() => {
       void this.handleFullscreenCheck();
-    }, 5000);
+    }, 15000);
 
     if (typeof powerMonitor.isOnBatteryPower === "function" && powerMonitor.isOnBatteryPower()) {
       this.handleBatteryChange(true);

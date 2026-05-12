@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Midnight Lines</title>
+    <style>
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #050507; }
+      body {
+        background:
+          radial-gradient(circle at 50% 50%, rgba(216, 180, 254, .12), transparent 34%),
+          #050507;
+      }
+      .lines {
+        position: fixed;
+        inset: -20%;
+        background:
+          repeating-linear-gradient(90deg, rgba(216,180,254,.18) 0 1px, transparent 1px 72px),
+          repeating-linear-gradient(0deg, rgba(249,168,212,.1) 0 1px, transparent 1px 72px);
+        transform: rotate(-8deg);
+        animation: move 12s linear infinite;
+      }
+      .pulse {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 54vmin;
+        aspect-ratio: 1;
+        border: 1px solid rgba(249,168,212,.34);
+        transform: translate(-50%, -50%) rotate(45deg);
+        animation: pulse 5s ease-in-out infinite alternate;
+      }
+      @keyframes move { to { background-position: 144px 0, 0 144px; } }
+      @keyframes pulse { to { width: 64vmin; border-color: rgba(147,197,253,.5); opacity: .55; } }
+    </style>
+  </head>
+  <body><div class="lines"></div><div class="pulse"></div></body>
+</html>

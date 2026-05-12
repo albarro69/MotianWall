@@ -20,14 +20,29 @@ public static class MotionWallTaskbarBridge
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc enumProc, IntPtr lParam);
 
+    [DllImport("user32.dll")]
+    private static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsProc enumProc, IntPtr lParam);
+
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref int pvAttribute, int cbAttribute);
 
     private enum AccentState
     {
@@ -65,6 +80,23 @@ public static class MotionWallTaskbarBridge
     }
 
     private const int WCA_ACCENT_POLICY = 19;
+    private const int WM_DWMCOMPOSITIONCHANGED = 0x031E;
+    private const int DWMWA_USE_HOSTBACKDROPBRUSH = 17;
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_BORDER_COLOR = 34;
+    private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+    private const int DWMWA_COLOR_DEFAULT = unchecked((int)0xFFFFFFFF);
+    private const int DWMWA_COLOR_NONE = unchecked((int)0xFFFFFFFE);
+    private const int DWMSBT_AUTO = 0;
+    private const int DWMSBT_NONE = 1;
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOZORDER = 0x0004;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const uint SWP_FRAMECHANGED = 0x0020;
+    private const uint RDW_INVALIDATE = 0x0001;
+    private const uint RDW_UPDATENOW = 0x0100;
+    private const uint RDW_ALLCHILDREN = 0x0080;
 
     private static void ThrowLastError(string operation)
     {
@@ -73,6 +105,38 @@ public static class MotionWallTaskbarBridge
     }
 
     public static string Apply(string style)
+    {
+        var targets = FindTaskbars();
+        int applied = 0;
+        foreach (var target in targets)
+        {
+            SendMessage(target, WM_DWMCOMPOSITIONCHANGED, IntPtr.Zero, IntPtr.Zero);
+            applied += ApplyToWindow(target, style) ? 1 : 0;
+            if (style != "normal")
+            {
+                foreach (var child in FindCompositionChildren(target))
+                {
+                    try
+                    {
+                        applied += ApplyToWindow(child, style) ? 1 : 0;
+                    }
+                    catch
+                    {
+                        // Some Windows 11 taskbar child windows reject DWM attributes.
+                    }
+                }
+            }
+        }
+
+        if (targets.Count == 0)
+        {
+            throw new InvalidOperationException("No se encontro Shell_TrayWnd ni Shell_SecondaryTrayWnd.");
+        }
+
+        return "Estilo de barra aplicado a " + targets.Count + " barra(s), " + applied + " ventana(s) internas. Style=" + style;
+    }
+
+    private static List<IntPtr> FindTaskbars()
     {
         var targets = new List<IntPtr>();
         IntPtr primary = FindWindow("Shell_TrayWnd", null);
@@ -85,29 +149,48 @@ public static class MotionWallTaskbarBridge
         {
             var className = new StringBuilder(256);
             GetClassName(hWnd, className, className.Capacity);
-            if (className.ToString() == "Shell_SecondaryTrayWnd")
+            if (className.ToString() == "Shell_SecondaryTrayWnd" && !targets.Contains(hWnd))
             {
                 targets.Add(hWnd);
             }
             return true;
         }, IntPtr.Zero);
 
-        foreach (var target in targets)
-        {
-            ApplyToWindow(target, style);
-        }
-
-        if (targets.Count == 0)
-        {
-            throw new InvalidOperationException("No se encontro Shell_TrayWnd ni Shell_SecondaryTrayWnd.");
-        }
-
-        return "Estilo de barra aplicado a " + targets.Count + " ventana(s).";
+        return targets;
     }
 
-    private static void ApplyToWindow(IntPtr hwnd, string style)
+    private static List<IntPtr> FindCompositionChildren(IntPtr root)
+    {
+        var targets = new List<IntPtr>();
+        EnumChildWindows(root, (hWnd, lParam) =>
+        {
+            string className = ClassName(hWnd);
+            if (
+                className == "Windows.UI.Composition.DesktopWindowContentBridge" ||
+                className == "Windows.UI.Input.InputSite.WindowClass" ||
+                className == "XamlExplorerHostIslandWindow" ||
+                className == "DesktopWindowContentBridge"
+            )
+            {
+                targets.Add(hWnd);
+            }
+            return true;
+        }, IntPtr.Zero);
+        return targets;
+    }
+
+    private static string ClassName(IntPtr hwnd)
+    {
+        var className = new StringBuilder(256);
+        GetClassName(hwnd, className, className.Capacity);
+        return className.ToString();
+    }
+
+    private static bool ApplyToWindow(IntPtr hwnd, string style)
     {
         var policy = new AccentPolicy();
+        var margins = new Margins { Left = 0, Right = 0, Top = 0, Bottom = 0 };
+        int borderColor = DWMWA_COLOR_DEFAULT;
 
         switch (style)
         {
@@ -115,32 +198,40 @@ public static class MotionWallTaskbarBridge
                 policy.AccentState = AccentState.ACCENT_ENABLE_TRANSPARENTGRADIENT;
                 policy.AccentFlags = 2;
                 policy.GradientColor = unchecked((int)0x00000000);
+                margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                borderColor = DWMWA_COLOR_NONE;
                 break;
             case "blur":
                 policy.AccentState = AccentState.ACCENT_ENABLE_BLURBEHIND;
-                policy.GradientColor = unchecked((int)0x990F172A);
+                policy.AccentFlags = 2;
+                policy.GradientColor = unchecked((int)0x66000000);
+                margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                borderColor = DWMWA_COLOR_NONE;
                 break;
             case "acrylic":
                 policy.AccentState = AccentState.ACCENT_ENABLE_ACRYLICBLURBEHIND;
                 policy.AccentFlags = 2;
-                policy.GradientColor = unchecked((int)0xCC101827);
+                policy.GradientColor = unchecked((int)0x66000000);
+                margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                borderColor = DWMWA_COLOR_NONE;
                 break;
             default:
                 policy.AccentState = AccentState.ACCENT_DISABLED;
+                policy.AccentFlags = 0;
                 policy.GradientColor = 0;
                 break;
+        }
+
+        int dwmResult = DwmExtendFrameIntoClientArea(hwnd, ref margins);
+        if (dwmResult != 0 && style != "normal")
+        {
+            throw new InvalidOperationException("DwmExtendFrameIntoClientArea fallo. HRESULT=" + dwmResult);
         }
 
         int size = Marshal.SizeOf(policy);
         IntPtr policyPtr = Marshal.AllocHGlobal(size);
         try
         {
-            if (style != "normal")
-            {
-                var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-                DwmExtendFrameIntoClientArea(hwnd, ref margins);
-            }
-
             Marshal.StructureToPtr(policy, policyPtr, false);
             var data = new WindowCompositionAttributeData
             {
@@ -152,11 +243,28 @@ public static class MotionWallTaskbarBridge
             {
                 ThrowLastError("SetWindowCompositionAttribute");
             }
+
+            ApplyDwmAttributes(hwnd, style, borderColor);
+            SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
+            return true;
         }
         finally
         {
             Marshal.FreeHGlobal(policyPtr);
         }
+    }
+
+    private static void ApplyDwmAttributes(IntPtr hwnd, string style, int borderColor)
+    {
+        int backdrop = style == "normal" ? DWMSBT_AUTO : DWMSBT_NONE;
+        int hostBackdrop = style == "normal" ? 1 : 0;
+        int darkMode = style == "normal" ? 0 : 1;
+
+        DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, Marshal.SizeOf(typeof(int)));
+        DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, ref hostBackdrop, Marshal.SizeOf(typeof(int)));
+        DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, Marshal.SizeOf(typeof(int)));
+        DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref borderColor, Marshal.SizeOf(typeof(int)));
     }
 }
 "@
