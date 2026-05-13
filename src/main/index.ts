@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu, Tray } from "electron";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { MotionWallDatabase } from "./db/database";
 import { FileService } from "./files/fileService";
 import { registerIpcHandlers } from "./ipc";
@@ -171,7 +172,10 @@ async function createMainWindow(wallpaperService?: WallpaperService): Promise<vo
   if (process.env.VITE_DEV_SERVER_URL) {
     await mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
   } else {
-    await mainWindow.loadFile(path.join(__dirname, "../../dist/index.html"));
+    const rendererIndex = app.isPackaged
+      ? path.join(process.resourcesPath, "dist", "index.html")
+      : path.join(__dirname, "../../dist/index.html");
+    await mainWindow.loadURL(pathToFileURL(rendererIndex).toString());
   }
 }
 

@@ -4,6 +4,7 @@ import type { WindowsNativeBridge } from "./nativeBridge";
 
 export class TaskbarService {
   private reapplier: NodeJS.Timeout | null = null;
+  private currentStyle: TaskbarStyle = "normal";
 
   constructor(
     private readonly nativeBridge: WindowsNativeBridge,
@@ -13,6 +14,7 @@ export class TaskbarService {
   async setStyle(style: TaskbarStyle): Promise<NativeOperationResult> {
     const result = await this.nativeBridge.setTaskbarStyle(style);
     this.settingsService.updateSettings({ taskbarStyle: style });
+    this.currentStyle = style;
     this.updateReapplier(style);
     return result;
   }
@@ -32,8 +34,10 @@ export class TaskbarService {
     }
 
     this.reapplier = setInterval(() => {
-      void this.nativeBridge.setTaskbarStyle(style);
-    }, 8000);
+      if (this.currentStyle === style) {
+        void this.nativeBridge.setTaskbarStyle(style, { quiet: true });
+      }
+    }, style === "transparent" ? 1500 : 4000);
     this.reapplier.unref?.();
   }
 }

@@ -23,6 +23,7 @@ import { Field, Toggle } from "@renderer/components/Controls";
 import { PageKey, Sidebar } from "@renderer/components/Sidebar";
 import { PreviewPanel } from "@renderer/components/PreviewPanel";
 import { WallpaperCard } from "@renderer/components/WallpaperCard";
+import { CommunityPage } from "@renderer/components/community/CommunityPage";
 import { formatCategory, formatTaskbarStyle } from "@renderer/lib/format";
 import { useMotionWall } from "@renderer/hooks/useMotionWall";
 
@@ -294,7 +295,7 @@ function HomePage({ wallpapers, runtime, onNavigate, onOpenWallpaper }: HomePage
             <span className="eyebrow">Comunidad</span>
             <button className="secondary-button" onClick={() => onNavigate("comunidad")}>Ver</button>
           </div>
-          <p className="home-note">Pendiente de servidor online para subir y descubrir fondos compartidos.</p>
+          <p className="home-note">Biblioteca online con usuarios, likes, favoritos, reportes y bloqueos via Supabase.</p>
         </div>
       </div>
     </section>
@@ -586,23 +587,6 @@ function PerformancePage({ motionWall }: { motionWall: MotionWallHook }) {
         <span><BatteryCharging size={16} /> Pausa automática</span>
         <span><Monitor size={16} /> Monitor dedicado</span>
         <span><SlidersHorizontal size={16} /> Calidad ajustable</span>
-      </div>
-    </section>
-  );
-}
-
-function CommunityPage() {
-  return (
-    <section className="panel-page narrow community-page">
-      <div className="section-heading">
-        <span className="eyebrow">Online</span>
-        <h2>Comunidad</h2>
-      </div>
-
-      <div className="settings-panel">
-        <h3>Servidor pendiente</h3>
-        <p>Para que todos vean fondos compartidos hace falta una API, almacenamiento de archivos y moderacion.</p>
-        <p>No va por Wi-Fi directo: la app debe conectarse a un backend en internet.</p>
       </div>
     </section>
   );

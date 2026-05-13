@@ -38,11 +38,17 @@ public static class MotionWallTaskbarBridge
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref int pvAttribute, int cbAttribute);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmFlush();
 
     private enum AccentState
     {
@@ -81,14 +87,21 @@ public static class MotionWallTaskbarBridge
 
     private const int WCA_ACCENT_POLICY = 19;
     private const int WM_DWMCOMPOSITIONCHANGED = 0x031E;
+    private const int WM_SETTINGCHANGE = 0x001A;
     private const int DWMWA_USE_HOSTBACKDROPBRUSH = 17;
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     private const int DWMWA_BORDER_COLOR = 34;
+    private const int DWMWA_CAPTION_COLOR = 35;
+    private const int DWMWA_TEXT_COLOR = 36;
     private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
     private const int DWMWA_COLOR_DEFAULT = unchecked((int)0xFFFFFFFF);
     private const int DWMWA_COLOR_NONE = unchecked((int)0xFFFFFFFE);
+    private const int DWMWCP_DEFAULT = 0;
+    private const int DWMWCP_DONOTROUND = 1;
     private const int DWMSBT_AUTO = 0;
     private const int DWMSBT_NONE = 1;
+    private static readonly IntPtr HWND_BROADCAST = new IntPtr(0xffff);
     private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOZORDER = 0x0004;
@@ -127,6 +140,8 @@ public static class MotionWallTaskbarBridge
                 }
             }
         }
+
+        PostMessage(HWND_BROADCAST, WM_SETTINGCHANGE, IntPtr.Zero, IntPtr.Zero);
 
         if (targets.Count == 0)
         {
@@ -169,7 +184,13 @@ public static class MotionWallTaskbarBridge
                 className == "Windows.UI.Composition.DesktopWindowContentBridge" ||
                 className == "Windows.UI.Input.InputSite.WindowClass" ||
                 className == "XamlExplorerHostIslandWindow" ||
-                className == "DesktopWindowContentBridge"
+                className == "DesktopWindowXamlSource" ||
+                className == "DesktopWindowContentBridge" ||
+                className == "Windows.UI.Core.CoreWindow" ||
+                className == "MSTaskSwWClass" ||
+                className == "ReBarWindow32" ||
+                className == "TrayNotifyWnd" ||
+                className == "TrayClockWClass"
             )
             {
                 targets.Add(hWnd);
@@ -196,7 +217,7 @@ public static class MotionWallTaskbarBridge
         {
             case "transparent":
                 policy.AccentState = AccentState.ACCENT_ENABLE_TRANSPARENTGRADIENT;
-                policy.AccentFlags = 2;
+                policy.AccentFlags = 0;
                 policy.GradientColor = unchecked((int)0x00000000);
                 margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
                 borderColor = DWMWA_COLOR_NONE;
@@ -247,6 +268,7 @@ public static class MotionWallTaskbarBridge
             ApplyDwmAttributes(hwnd, style, borderColor);
             SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
+            DwmFlush();
             return true;
         }
         finally
@@ -260,11 +282,17 @@ public static class MotionWallTaskbarBridge
         int backdrop = style == "normal" ? DWMSBT_AUTO : DWMSBT_NONE;
         int hostBackdrop = style == "normal" ? 1 : 0;
         int darkMode = style == "normal" ? 0 : 1;
+        int cornerPreference = style == "normal" ? DWMWCP_DEFAULT : DWMWCP_DONOTROUND;
+        int captionColor = style == "normal" ? DWMWA_COLOR_DEFAULT : DWMWA_COLOR_NONE;
+        int textColor = DWMWA_COLOR_DEFAULT;
 
+        DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPreference, Marshal.SizeOf(typeof(int)));
         DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, Marshal.SizeOf(typeof(int)));
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, ref hostBackdrop, Marshal.SizeOf(typeof(int)));
         DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, Marshal.SizeOf(typeof(int)));
         DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref borderColor, Marshal.SizeOf(typeof(int)));
+        DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref captionColor, Marshal.SizeOf(typeof(int)));
+        DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, ref textColor, Marshal.SizeOf(typeof(int)));
     }
 }
 "@

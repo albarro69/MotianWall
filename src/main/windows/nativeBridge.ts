@@ -34,7 +34,7 @@ export class WindowsNativeBridge {
     );
   }
 
-  async setTaskbarStyle(style: string): Promise<NativeOperationResult> {
+  async setTaskbarStyle(style: string, options: { quiet?: boolean } = {}): Promise<NativeOperationResult> {
     if (process.platform !== "win32") {
       return {
         ok: false,
@@ -43,8 +43,10 @@ export class WindowsNativeBridge {
     }
 
     const args = ["-Style", style];
-    console.log("[MotionWall:native] setTaskbarStyle", { style });
-    return this.runScript("taskbar-style.ps1", args);
+    if (!options.quiet) {
+      console.log("[MotionWall:native] setTaskbarStyle", { style });
+    }
+    return this.runScript("taskbar-style.ps1", args, options);
   }
 
   async setStaticWallpaper(filePath: string, style = "fill"): Promise<NativeOperationResult> {
@@ -84,9 +86,11 @@ export class WindowsNativeBridge {
     return result.ok && result.message.trim().toLowerCase() === "true";
   }
 
-  private runScript(scriptName: string, args: string[]): Promise<NativeOperationResult> {
+  private runScript(scriptName: string, args: string[], options: { quiet?: boolean } = {}): Promise<NativeOperationResult> {
     const scriptPath = path.join(this.paths.windowsScriptsDir, scriptName);
-    console.log("[MotionWall:native] runScript", { scriptName, scriptPath, args });
+    if (!options.quiet) {
+      console.log("[MotionWall:native] runScript", { scriptName, scriptPath, args });
+    }
 
     return new Promise((resolve) => {
       execFile(
@@ -107,7 +111,9 @@ export class WindowsNativeBridge {
             return;
           }
 
-          console.log("[MotionWall:native] script ok", { scriptName, stdout: stdout.trim() });
+          if (!options.quiet) {
+            console.log("[MotionWall:native] script ok", { scriptName, stdout: stdout.trim() });
+          }
           resolve({
             ok: true,
             message: stdout.trim() || "Operación nativa completada."

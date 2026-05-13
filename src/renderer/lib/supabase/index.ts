@@ -1,0 +1,10 @@
+export { supabase, isSupabaseConfigured } from "./client";
+export * from "./auth";
+export * from "./profiles";
+export * from "./wallpapers";
+export * from "./favorites";
+export * from "./likes";
+export * from "./reports";
+export * from "./blockedUsers";
+export * from "./utils";
+export type * from "./types";

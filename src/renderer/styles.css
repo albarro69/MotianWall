@@ -1003,6 +1003,161 @@ select optgroup {
   padding: 16px;
 }
 
+.community-page {
+  max-width: none;
+}
+
+.community-heading,
+.community-panel-title,
+.community-card-actions {
+  display: flex;
+  align-items: center;
+}
+
+.community-heading {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.community-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.35fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.community-auth-panel,
+.community-publish-panel,
+.community-blocks-panel {
+  align-self: start;
+}
+
+.community-online-panel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  grid-row: span 2;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 16px 45px var(--shadow);
+}
+
+.community-panel-title {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.community-panel-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.community-panel-title span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.community-wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.community-wallpaper-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.community-thumb {
+  display: grid;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  color: var(--muted);
+  background: #050507;
+}
+
+.community-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.community-card-body {
+  padding: 12px;
+}
+
+.community-card-body h3 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.community-card-body p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.community-card-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.file-input-hidden {
+  display: none;
+}
+
+.file-upload-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px;
+  border: 1px dashed rgba(216, 180, 254, 0.42);
+  border-radius: 4px;
+  background: rgba(216, 180, 254, 0.075);
+}
+
+.file-upload-box span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker-button {
+  flex: 0 0 auto;
+}
+
+.community-empty {
+  min-height: 220px;
+  box-shadow: none;
+}
+
+.community-toast {
+  position: fixed;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .segmented,
 .taskbar-options {
   display: flex;
@@ -1196,6 +1351,14 @@ select optgroup {
 
   .home-grid {
     grid-template-columns: 1fr;
+  }
+
+  .community-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .community-online-panel {
+    grid-row: auto;
   }
 
   .home-card.wide {

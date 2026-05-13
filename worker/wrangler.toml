@@ -1,0 +1,16 @@
+name = "motionwall-upload"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[[r2_buckets]]
+binding = "MOTIONWALL_R2"
+bucket_name = "motionwall-wallpapers"
+
+[vars]
+ALLOWED_ORIGIN = "*"
+MAX_UPLOAD_BYTES = "20971520"
+MAX_DAILY_UPLOAD_BYTES = "104857600"
+MAX_DAILY_UPLOADS = "10"
+MAX_USER_STORAGE_BYTES = "524288000"
+MAX_BUCKET_STORAGE_BYTES = "2147483648"
+REQUIRE_AUTH_FOR_FILE_READS = "true"
